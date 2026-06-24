@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản Lý Bãi Xe Thông Minh</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <h1>🚗 Bãi Xe Thông Minh</h1>
+      <p>Quản lý thẻ RFID | Hệ thống IoT ESP32</p>
+    </header>
+
+    <!-- THỐNG KÊ -->
+    <div class="stats">
+      <div class="stat-card">
+        <span class="stat-num" id="totalCards">0</span>
+        <span class="stat-label">Tổng thẻ</span>
+      </div>
+      <div class="stat-card green">
+        <span class="stat-num" id="freeSpots">6</span>
+        <span class="stat-label">Chỗ trống</span>
+      </div>
+      <div class="stat-card red" id="lastScanCard" style="display:none">
+        <span class="stat-num" id="lastScan">-</span>
+        <span class="stat-label">Quét gần đây</span>
+      </div>
+    </div>
+
+    <!-- FORM THÊM/SỬA THẺ -->
+    <div class="card form-card">
+      <h2 id="formTitle">➕ Thêm Thẻ Mới</h2>
+      <form id="cardForm">
+        <input type="hidden" id="editUid">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>UID Thẻ RFID *</label>
+            <input type="text" id="uid" placeholder="VD: A3:B2:C1:D4" required>
+            <small>Quét thẻ trên ESP32 để lấy UID</small>
+          </div>
+          <div class="form-group">
+            <label>Họ và Tên *</label>
+            <input type="text" id="name" placeholder="Nguyễn Văn A" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Ngày Sinh</label>
+            <input type="date" id="dob">
+          </div>
+          <div class="form-group">
+            <label>Địa Chỉ</label>
+            <input type="text" id="address" placeholder="Số nhà, đường, quận...">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Phòng</label>
+            <input type="text" id="room" placeholder="VD: A101">
+          </div>
+          <div class="form-group">
+            <label>Khu Trung Cư</label>
+            <select id="block">
+              <option value="">-- Chọn khu --</option>
+              <option>Khu A</option>
+              <option>Khu B</option>
+              <option>Khu C</option>
+              <option>Khu D</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Loại Xe *</label>
+            <select id="vehicleType" required>
+              <option value="">-- Chọn loại xe --</option>
+              <option>Xe máy</option>
+              <option>Ô tô 4 chỗ</option>
+              <option>Ô tô 7 chỗ</option>
+              <option>Xe đạp điện</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Vị Trí Đỗ Xe</label>
+            <select id="parkingSpot">
+              <option value="">-- Chọn vị trí --</option>
+              <option value="1">Vị trí 1</option>
+              <option value="2">Vị trí 2</option>
+              <option value="3">Vị trí 3</option>
+              <option value="4">Vị trí 4</option>
+              <option value="5">Vị trí 5</option>
+              <option value="6">Vị trí 6</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="btnSave">💾 Lưu Thẻ</button>
+          <button type="button" class="btn btn-secondary" id="btnCancel" style="display:none">Hủy</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- BẢNG DANH SÁCH THẺ -->
+    <div class="card table-card">
+      <h2>📋 Danh Sách Thẻ RFID</h2>
+      <div class="table-actions">
+        <input type="text" id="searchInput" placeholder="🔍 Tìm kiếm theo tên, UID, phòng...">
+        <button class="btn btn-small" id="btnRefresh">🔄 Làm mới</button>
+      </div>
+      <div class="table-wrapper">
+        <table id="cardTable">
+          <thead>
+            <tr>
+              <th>UID</th>
+              <th>Họ Tên</th>
+              <th>Ngày Sinh</th>
+              <th>Địa Chỉ</th>
+              <th>Phòng</th>
+              <th>Khu</th>
+              <th>Loại Xe</th>
+              <th>Vị Trí</th>
+              <th>Thao Tác</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr>
+              <td colspan="9" class="empty">Chưa có thẻ nào. Thêm thẻ mới ở trên.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LOG QUÉT THẺ GẦN ĐÂY -->
+    <div class="card log-card">
+      <h2>📡 Lịch Sử Quét Thẻ</h2>
+      <div class="table-wrapper">
+        <table id="logTable">
+          <thead>
+            <tr>
+              <th>Thời Gian</th>
+              <th>UID</th>
+              <th>Họ Tên</th>
+              <th>Loại Xe</th>
+              <th>Vị Trí</th>
+              <th>Hành Động</th>
+            </tr>
+          </thead>
+          <tbody id="logBody">
+            <tr>
+              <td colspan="6" class="empty">Chưa có lịch sử quét thẻ.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
